@@ -9,7 +9,7 @@ to_tag() {
 		tag="${tag:+$tag-}$a"
 	done
 	if [ -n "$tag" ]; then
-		printf '%s' "$tag" | tr '[:upper:]' '[:lower:]'
+		printf '%s' "$tag" | tr '[:upper:]' '[:lower:]' | tr '/' '-'
 	else
 		echo latest
 	fi
@@ -27,17 +27,20 @@ build_args() {
 		for k in VPN_TYPE EC_HOST ELECTRON_URL USE_VPN_ELECTRON GOOGLE_CHROME CHROMIUM \
 		         VPN_URL_AMD64 VPN_URL_I386 VPN_URL_ARM64 VPN_URL_MIPS64LE \
 		         VPN_DEB_PATH_AMD64 VPN_DEB_PATH_I386 VPN_DEB_PATH_ARM64 VPN_DEB_PATH_MIPS64LE; do
-			v="$(eval printf '%s' \"\${$k}\")"
-			[ -n "$v" ] && printf '%s=%s\n' "$k" "$v"
+			v="${!k:-}"
+			if [ -n "$v" ]; then
+				printf '%s=%s\n' "$k" "$v"
+			fi
 		done
 	)
 }
 
 # image_name <产品目录名>：<REGISTRY>/<owner>/<name>，ghcr 要求全小写
 image_name() {
-	local registry="${REGISTRY:-ghcr.io}" owner
+	local registry="${REGISTRY:-ghcr.io}" owner name
 	owner="$( printf %s "${GITHUB_REPOSITORY_OWNER:-$(id -un)}" | tr '[:upper:]' '[:lower:]' )"
-	printf '%s/%s/%s' "$registry" "$owner" "$1"
+	name="$( printf %s "${1:-}" | tr '[:upper:]' '[:lower:]' )"
+	printf '%s/%s/%s' "$registry" "$owner" "$name"
 }
 
 ec_image_name()     { image_name easyconnect; }
@@ -46,6 +49,8 @@ etrust_image_name() { image_name etrust; }
 
 # load_build_args <file.env>：结果放进全局数组 BUILD_ARGS
 load_build_args() {
+	[ -n "${1:-}" ] || { echo "load_build_args: 缺少 env 文件参数" >&2; return 1; }
+	[ -f "$1" ] || { echo "load_build_args: 找不到 $1" >&2; return 1; }
 	BUILD_ARGS=()
 	local kv
 	while IFS= read -r kv; do

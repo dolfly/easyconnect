@@ -66,7 +66,7 @@ to_tag() {
 		tag="${tag:+$tag-}$a"
 	done
 	if [ -n "$tag" ]; then
-		printf '%s' "$tag" | tr '[:upper:]' '[:lower:]'
+		printf '%s' "$tag" | tr '[:upper:]' '[:lower:]' | tr '/' '-'
 	else
 		echo latest
 	fi
@@ -84,17 +84,20 @@ build_args() {
 		for k in VPN_TYPE EC_HOST ELECTRON_URL USE_VPN_ELECTRON GOOGLE_CHROME CHROMIUM \
 		         VPN_URL_AMD64 VPN_URL_I386 VPN_URL_ARM64 VPN_URL_MIPS64LE \
 		         VPN_DEB_PATH_AMD64 VPN_DEB_PATH_I386 VPN_DEB_PATH_ARM64 VPN_DEB_PATH_MIPS64LE; do
-			v="$(eval printf '%s' \"\${$k}\")"
-			[ -n "$v" ] && printf '%s=%s\n' "$k" "$v"
+			v="${!k:-}"
+			if [ -n "$v" ]; then
+				printf '%s=%s\n' "$k" "$v"
+			fi
 		done
 	)
 }
 
 # image_name <产品目录名>：<REGISTRY>/<owner>/<name>，ghcr 要求全小写
 image_name() {
-	local registry="${REGISTRY:-ghcr.io}" owner
+	local registry="${REGISTRY:-ghcr.io}" owner name
 	owner="$( printf %s "${GITHUB_REPOSITORY_OWNER:-$(id -un)}" | tr '[:upper:]' '[:lower:]' )"
-	printf '%s/%s/%s' "$registry" "$owner" "$1"
+	name="$( printf %s "${1:-}" | tr '[:upper:]' '[:lower:]' )"
+	printf '%s/%s/%s' "$registry" "$owner" "$name"
 }
 
 ec_image_name()     { image_name easyconnect; }
@@ -103,6 +106,8 @@ etrust_image_name() { image_name etrust; }
 
 # load_build_args <file.env>：结果放进全局数组 BUILD_ARGS
 load_build_args() {
+	[ -n "${1:-}" ] || { echo "load_build_args: 缺少 env 文件参数" >&2; return 1; }
+	[ -f "$1" ] || { echo "load_build_args: 找不到 $1" >&2; return 1; }
 	BUILD_ARGS=()
 	local kv
 	while IFS= read -r kv; do
@@ -124,22 +129,30 @@ docker_buildx() {
 }
 ```
 
-- [ ] **Step 3: 语法检查**
+- [ ] **Step 3: 语法检查与行为验证**
 
-Run:
+Run（用真实调用方的 `set -euo pipefail` 环境验证）：
 ```bash
-bash -n scripts/lib.sh && . scripts/lib.sh && \
-    echo "1: $(to_tag A B)" && echo "2: $(to_tag '' 7.6.7 amd64)" && echo "3: $(to_tag)" && \
-    echo "4: $(GITHUB_REPOSITORY_OWNER=DongYueZhao ec_image_name)"
+bash -n scripts/lib.sh && bash -c 'set -euo pipefail; . scripts/lib.sh
+echo "1: $(to_tag A B)"
+echo "2: $(to_tag "" 7.6.7 amd64)"
+echo "3: $(to_tag)"
+echo "4: $(to_tag feature/foo)"
+echo "5: $(GITHUB_REPOSITORY_OWNER=DongYueZhao ec_image_name)"
+[ -f build-args/ec/7.6.3.env ] && { load_build_args build-args/ec/7.6.3.env 2>/dev/null || true; echo "6: ${#BUILD_ARGS[@]}"; }
+true'
 ```
 Expected:
 ```
 1: a-b
 2: 7.6.7-amd64
 3: latest
-4: ghcr.io/dongyuezhao/easyconnect
+4: feature-foo
+5: ghcr.io/dongyuezhao/easyconnect
 ```
-第 2 行验证空词被跳过（分支前缀为空时不会多出前导 `-`），第 4 行验证镜像名转小写。
+第 2 行验证空词被跳过（分支前缀为空时不会多出前导 `-`），第 4 行验证分支名里的 `/` 被换成 `-`（否则 tag 非法），第 5 行验证镜像名全小写（owner 与产品名都转）。
+
+第 6 行 `6: 14` 依赖 `build-args/ec/7.6.3.env`，该文件由 Task 2 生成，所以在 Task 1 落地时第 6 行不会出现，属预期（末尾 `true` 保证此时整条命令仍返回 0）；Task 2 完成后重跑本步应看到 `6: 14`。
 
 - [ ] **Step 4: 确认 `.dockerignore` 内容**
 
