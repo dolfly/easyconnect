@@ -7,7 +7,7 @@
 | `ec-vnc` | EasyConnect 带 VNC 的图形界面版 |
 | `trust-vnc` | aTrust / eTrust 带 VNC 的图形界面版 |
 | `vncless` | 不带 VNC 的图形界面版（依赖 X11 socket），EC 与 aTrust/eTrust 共用 |
-| `cli` | 纯命令行版，仅 amd64 |
+| `cli` | 纯命令行版，只有 amd64 的包，`build-all` 也只发 amd64 |
 
 `--target` 必须显式给出：它是 `Dockerfile` 的最后一个阶段，省略 `--target` 只会构建出 `cli`。
 
@@ -23,11 +23,11 @@ tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有�
 
 ```bash
 make vnc VERSION=7.6.7                        # easyconnect:7.6.7
-make vncless VERSION=7.6.3 ARCH=mips64le
+make vncless VERSION=7.6.3 ARCH=mips64le      # easyconnect:vncless-7.6.3
 make atrust                                   # atrust（版本取 ATRUST_VERSION，tag 不带版本号）
-make atrust-vncless                           # atrust-vncless
+make atrust-vncless                           # atrust:vncless
 make etrust ETRUST_VERSION=1.1.13.13_10782    # etrust
-make etrust-vncless                           # etrust-vncless
+make etrust-vncless                           # etrust:vncless
 make cli
 make build-all                                # 全矩阵，多平台直推（已默认 PUSH=1）
 make check                                    # 只做 Dockerfile 静态检查

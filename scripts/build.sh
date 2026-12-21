@@ -81,6 +81,12 @@ if [ vnc = "$FLAVOR" ] && [ local != "$ARCH" ]; then
 	esac
 fi
 
+# cli 只有 amd64 的 deb，其他架构构建出来也跑不起来，直接拒绝
+if [ cli = "$FLAVOR" ] && [ local != "$ARCH" ] && [ amd64 != "$ARCH" ]; then
+	echo "build.sh: FLAVOR=cli 只支持 amd64（得到 ARCH=$ARCH）" >&2
+	exit 1
+fi
+
 out=(--load)
 if [ 1 = "$PUSH" ]; then out=(--push); fi
 
