@@ -20,7 +20,7 @@
 - 单 Dockerfile 真多阶段，`--target` 选变体，stage 边界对齐缓存失效边界。
 - 跨 run 缓存复用（registry cache），本地开发有 `.dockerignore` + cache mount。
 - 用 Selkies（HTML5 流，默认单 TCP WebSocket）替换 noVNC。
-- 目录结构自解释：`build-args/<product>/<version>/<arch>.env`、`rootfs/{install,runtime}`、`scripts/`。
+- 目录结构自解释：`build-args/<product>/<version>.env`（架构差异收进键名）、`rootfs/{install,runtime}`、`scripts/`。
 - CI 发布逻辑塌缩为「一次多平台构建直推 manifest list」。
 
 ## 3. 已确认决策
@@ -141,10 +141,10 @@ fi
 ├─ Dockerfile                  # 单文件多 stage；4 个 target
 ├─ Makefile                    # 构建入口
 ├─ .dockerignore               # 新增
-├─ build-args/                 # <product>/<version>/<arch>.env
-│  ├─ ec/{7.6.3,7.6.7}/{amd64,i386,arm64,mips64le,other}.env
-│  ├─ atrust/{2.2.16,2.3.10.65,2.3.10_sp3,2.3.10_sp4,2.4.10.50,2.5.16.20}/{amd64,arm64,mips64le}.env
-│  └─ etrust/1.1.13.13_10782/amd64.env
+├─ build-args/                 # <product>/<version>.env（键带架构后缀）
+│  ├─ ec/{7.6.3,7.6.7}.env
+│  ├─ atrust/{2.2.16,2.3.10.65,2.3.10_sp3,2.3.10_sp4,2.4.10.50,2.5.16.20}.env
+│  └─ etrust/1.1.13.13_10782.env
 ├─ build-scripts/              # 不变
 ├─ rootfs/
 │  ├─ install/                 # 原 docker-root-preinst（安装期 overlay）
@@ -161,22 +161,53 @@ fi
 
 ### 6.1 build-args 格式
 
-纯 `KEY=VALUE`，可 `source`，不再有 `--build-arg` 前缀：
+每个产品-版本一个文件，纯 `KEY=VALUE` 可 `source`；**架构相关的键带架构后缀**，由 `install-vpn-gui.sh` 在构建时按 `dpkg --print-architecture` 选：
 
 ```bash
-# build-args/ec/7.6.7/arm64.env
-VPN_URL="https://download.sangfor.com.cn/.../SSLVPN%E4%BF%A1%E5%88%9B%E5%AE%A2%E6%88%B7%E7%AB%AF/....zip"
-VPN_DEB_PATH="02-升级包及安装文件/EasyConnect_UOS_arm64-20220302.deb"
+# build-args/ec/7.6.7.env
+VPN_TYPE="EC_GUI"
+VPN_URL_AMD64="https://download.sangfor.com.cn/download/product/sslvpn/pkg/linux_767/EasyConnect_x64_7_6_7_3.deb"
+VPN_URL_I386="https://download.sangfor.com.cn/download/product/sslvpn/pkg/linux_767/EasyConnect_x86_7_6_7_3.deb"
+VPN_URL_ARM64="https://download.sangfor.com.cn/.../SSLVPN%E4%BF%A1%E5%88%9B%E5%AE%A2%E6%88%B7%E7%AB%AF/....zip"
+VPN_DEB_PATH_ARM64="02-升级包及安装文件/EasyConnect_UOS_arm64-20220302.deb"
+VPN_URL_MIPS64LE="https://download.sangfor.com.cn/.../....zip"
+VPN_DEB_PATH_MIPS64LE="02-升级包及安装文件/EasyConnect_mips64.deb"
 
-# build-args/etrust/1.1.13.13_10782/amd64.env
-VPN_URL="http://bj.bcebos.com/safe-sig/opinit/etrust_1.1.13.13_10782_amd64.deb"
+# build-args/etrust/1.1.13.13_10782.env
 VPN_TYPE="ETRUST"
 GOOGLE_CHROME="1"
+VPN_URL_AMD64="http://bj.bcebos.com/safe-sig/opinit/etrust_1.1.13.13_10782_amd64.deb"
 ```
 
-`scripts/lib.sh` 用 `set -a; . <file>; set +a` 加载，只把 `VPN_URL VPN_DEB_PATH VPN_TYPE EC_HOST GOOGLE_CHROME` 转成 `--build-arg`。unversioned 别名（`atrust-amd64` 等）删除，改用 Makefile 的 `ATRUST_VERSION` / `ETRUST_VERSION` 默认值。
+`scripts/lib.sh` 用 `set -a; . <file>; set +a` 加载，把文件里所有键原样转成 `--build-arg`。unversioned 别名（`atrust-amd64` 等）删除，改用 Makefile 的 `ATRUST_VERSION` / `ETRUST_VERSION` 默认值；`other.env`（`EC_HOST=amd64`）取消，需要时用 `--build-arg EC_HOST=amd64` 手动指定。
 
-### 6.2 .dockerignore
+**为什么用架构后缀**：`docker buildx build --platform a,b,c` 只接受一套 `--build-arg`，而各架构的 `VPN_URL` 不同。把架构差异收进 build-arg 的键名、在脚本里按 `TARGETARCH` 选，才能让「一次多平台构建直推 manifest list」成立。
+
+### 6.2 install-vpn-gui.sh 的架构选择
+
+`build-scripts/install-vpn-gui.sh` 改成按架构取 URL，并支持 `DL_DIR` 把 deb 下到 cache mount：
+
+```sh
+cd "${DL_DIR:-/tmp}" &&
+. /tmp/build-scripts/get-echost-names.sh &&
+ec_arch_key="$( printf %s "$(dpkg --print-architecture)" | tr '[:lower:]' '[:upper:]' )" &&
+eval "VPN_URL_CUR=\${VPN_URL_${ec_arch_key}}" &&
+eval "VPN_DEB_PATH_CUR=\${VPN_DEB_PATH_${ec_arch_key}}" &&
+if [ -z "${VPN_URL_CUR}" ]; then
+	echo "install-vpn-gui.sh: 没有架构 ${ec_arch_key} 的 VPN_URL" >&2 && exit 1
+fi &&
+if [ -z "${VPN_DEB_PATH_CUR}" ]; then
+	wget "${VPN_URL_CUR}" -O VPN.deb
+else
+	wget "${VPN_URL_CUR}" -O VPN.zip &&
+	busybox unzip -p VPN.zip "${VPN_DEB_PATH_CUR}" > VPN.deb &&
+	rm VPN.zip
+fi &&
+```
+
+（其余部分不变；`get-echost-names.sh` 改用绝对路径 `/tmp/build-scripts/...`，因为 `DL_DIR` 可能不是 `/tmp`。）
+
+### 6.3 .dockerignore
 
 ```
 .git
@@ -215,7 +246,7 @@ make build-all                                        # 全矩阵，多平台直
 
 - `lib.sh`：`ec_image_name` / `atrust_image_name` / `etrust_image_name`（registry + owner 推导，ghcr 要求全小写）、`to_tag`（原 action.yml 的 `to-tag`）、`load_env`、`build_args`、`docker_buildx`（统一 cache 参数）。
 - `build.sh`：单目标 `docker buildx build --target ... --platform linux/$ARCH --load`。
-- `build-all.sh`：遍历产品 × 版本 × 变体，按 `build-args/<product>/<version>/` 下实际存在的 arch 目录决定 `--platform`（vnc 只取 amd64/arm64），`--push` + registry cache。
+- `build-all.sh`：遍历产品 × 版本 × 变体，**每个组合一次** `docker buildx build --platform <该变体支持的架构>`（vnc 只取 amd64/arm64，vncless/cli 取各自支持的架构），`--push` + registry cache。
 - `ci-build-push.sh`：登录后调 `build-all.sh`，保持 `master`/`develop`/分支前缀规则。
 
 ## 8. CI 与发布
