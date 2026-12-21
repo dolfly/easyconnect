@@ -15,11 +15,28 @@ cd "$(dirname "$0")/.."
 : "${CACHE_REF:=}"
 : "${PUSH:=0}"
 
-env_file="build-args/${PRODUCT}/${VERSION}.env"
-[ -f "$env_file" ] || { echo "build.sh: 找不到 $env_file" >&2; exit 1; }
+# 产品目录名 → 镜像名（ec 目录对应 easyconnect 镜像，其余同名）
+case "$PRODUCT" in
+	ec)     image="$(ec_image_name)" ;;
+	atrust) image="$(atrust_image_name)" ;;
+	etrust) image="$(etrust_image_name)" ;;
+	*)      echo "build.sh: 未知 PRODUCT=$PRODUCT（可选 ec/atrust/etrust）" >&2
+	        exit 1 ;;
+esac
 
-# 分支前缀：master 无前缀，develop 用 dev，其余用分支名
-prefix="$(git branch --show-current)"
+# cli 镜像不装 VPN 客户端，没有对应的 .env
+if [ cli = "$FLAVOR" ]; then
+	BUILD_ARGS=()
+else
+	env_file="build-args/${PRODUCT}/${VERSION}.env"
+	[ -f "$env_file" ] || { echo "build.sh: 找不到 $env_file" >&2; exit 1; }
+	load_build_args "$env_file"
+fi
+
+# 分支前缀：master 无前缀，develop 用 dev，其余用分支名；
+# CI 里 actions/checkout 是 detached HEAD，回落到短 commit id
+prefix="$(git branch --show-current 2>/dev/null || true)"
+[ -n "$prefix" ] || prefix="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 case "$prefix" in
 	master) prefix= ;;
 	develop) prefix=dev ;;
@@ -45,8 +62,8 @@ case "$FLAVOR" in
 		exit 1 ;;
 esac
 
-[ -n "$IMAGE" ] || IMAGE="$(image_name "$PRODUCT"):$(to_tag "$prefix" "${tag_parts[@]}")"
-[ -n "$TAG" ] && IMAGE="$(image_name "$PRODUCT"):$TAG"
+[ -n "$IMAGE" ] || IMAGE="$image:$(to_tag "$prefix" "${tag_parts[@]}")"
+if [ -n "$TAG" ]; then IMAGE="$image:$TAG"; fi
 
 platform="$ARCH"
 [ local = "$platform" ] || platform="linux/$platform"
@@ -63,6 +80,5 @@ fi
 out=(--load)
 if [ 1 = "$PUSH" ]; then out=(--push); fi
 
-load_build_args "$env_file"
 echo "build.sh: target=$target image=$IMAGE platform=$platform" >&2
 docker_buildx "$target" "$IMAGE" "$platform" "${out[@]}"

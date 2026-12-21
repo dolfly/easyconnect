@@ -13,7 +13,11 @@ ETRUST_VERSION ?= 1.1.13.13_10782
 
 .PHONY: vnc vncless atrust atrust-vncless etrust etrust-vncless cli build-all check help
 
+# 裸跑 make 不该直接开始构建镜像
+.DEFAULT_GOAL := help
+
 # 例：make vnc VERSION=7.6.7 ARCH=arm64 TAG=7.6.7-arm64
+# 注意：atrust/etrust 的版本号用 ATRUST_VERSION/ETRUST_VERSION，VERSION 对它们无效
 vnc:
 	@PRODUCT=ec VERSION='$(VERSION)' FLAVOR=vnc ARCH='$(ARCH)' TAG='$(TAG)' \
 	 PUSH='$(PUSH)' CACHE_REF='$(CACHE_REF)' ./scripts/build.sh
