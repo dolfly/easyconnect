@@ -33,14 +33,7 @@ else
 	load_build_args "$env_file"
 fi
 
-# 分支前缀：master 无前缀，develop 用 dev，其余用分支名；
-# CI 里 actions/checkout 是 detached HEAD，回落到短 commit id
-prefix="$(git branch --show-current 2>/dev/null || true)"
-[ -n "$prefix" ] || prefix="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
-case "$prefix" in
-	master) prefix= ;;
-	develop) prefix=dev ;;
-esac
+prefix="$(branch_prefix)"
 
 # FLAVOR → stage target 与 tag 片段
 tag_parts=()

@@ -55,8 +55,23 @@ load_build_args() {
 	BUILD_ARGS=()
 	local kv
 	while IFS= read -r kv; do
-		[ -n "$kv" ] && BUILD_ARGS+=(--build-arg "$kv")
+		if [ -n "$kv" ]; then
+			BUILD_ARGS+=(--build-arg "$kv")
+		fi
 	done < <(build_args "$1")
+}
+
+# branch_prefix：master 为空（tag 不带前缀），develop 用 dev，其余用分支名。
+# CI 里 actions/checkout 是 detached HEAD，此时回落到短 commit id，否则 tag 会退化成 latest。
+branch_prefix() {
+	local prefix
+	prefix="$(git branch --show-current 2>/dev/null || true)"
+	[ -n "$prefix" ] || prefix="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
+	case "$prefix" in
+		master)  prefix= ;;
+		develop) prefix=dev ;;
+	esac
+	printf '%s' "$prefix"
 }
 
 # docker_buildx <target> <image:tag> <platform> [额外参数...]

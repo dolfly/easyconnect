@@ -13,11 +13,7 @@ cd "$(dirname "$0")/.."
 # aTrust 有 amd64/arm64/mips64le 的包
 : "${ATRUST_PLATFORMS:=linux/amd64,linux/arm64,linux/mips64le}"
 
-prefix="$(git branch --show-current)"
-case "$prefix" in
-	master) prefix= ;;
-	develop) prefix=dev ;;
-esac
+prefix="$(branch_prefix)"
 
 # one <image> <target> <platform> <env_file|-> <tag 词...>
 one() {
