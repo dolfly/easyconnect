@@ -33,10 +33,6 @@ else
 	load_build_args "$env_file"
 fi
 
-# CHROMIUM / GOOGLE_CHROME 不在 .env 里，非空时透传给 apt-gui 阶段
-if [ -n "${CHROMIUM:-}" ]; then BUILD_ARGS+=(--build-arg "CHROMIUM=$CHROMIUM"); fi
-if [ -n "${GOOGLE_CHROME:-}" ]; then BUILD_ARGS+=(--build-arg "GOOGLE_CHROME=$GOOGLE_CHROME"); fi
-
 prefix="$(branch_prefix)"
 
 # FLAVOR → stage target
