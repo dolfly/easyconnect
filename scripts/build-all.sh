@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 全矩阵构建：每个 (产品, 版本, 变体) 一次多平台 buildx build。
 # PUSH=1 直推 manifest list；PUSH=0 仅本地加载（此时只允许单平台）。
+# 注意：中途某个镜像失败时，前面已推的镜像和 buildcache 会留在 registry 里，
+# 没有回滚也没有标记，重跑一次即可覆盖。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

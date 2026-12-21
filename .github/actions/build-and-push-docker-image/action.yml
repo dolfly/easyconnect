@@ -18,13 +18,13 @@ inputs:
     required: false
     default: ''
   vnc_platforms:
-    description: 'Platforms of the vnc images'
+    description: 'Platforms of the vnc images (ec/atrust/etrust), empty means the script default'
     required: false
-    default: 'linux/amd64,linux/arm64'
+    default: ''
   ec_all_platforms:
-    description: 'Platforms of the easyconnect vncless image'
+    description: 'Platforms of the easyconnect vncless image, empty means the script default'
     required: false
-    default: 'linux/amd64,linux/arm64,linux/i386,linux/mips64le'
+    default: ''
 runs:
   using: 'composite'
   steps:

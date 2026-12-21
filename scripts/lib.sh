@@ -81,8 +81,11 @@ docker_buildx() {
 	shift 3
 	local args=(--target "$target" --platform "$platform" -t "$image")
 	if [ -n "${CACHE_REF:-}" ]; then
-		args+=(--cache-from "type=registry,ref=$CACHE_REF" \
-		       --cache-to "type=registry,ref=$CACHE_REF,mode=max")
+		# ghcr 要求全小写，仓库改名成混合大小写时这里不转就会 invalid reference format
+		local cache_ref
+		cache_ref="$( printf %s "$CACHE_REF" | tr '[:upper:]' '[:lower:]' )"
+		args+=(--cache-from "type=registry,ref=$cache_ref" \
+		       --cache-to "type=registry,ref=$cache_ref,mode=max")
 	fi
 	docker buildx build "${args[@]}" "${BUILD_ARGS[@]}" "$@" -f Dockerfile .
 }
