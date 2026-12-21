@@ -14,13 +14,9 @@ ARG https_proxy
 COPY build-scripts/config-apt.sh build-scripts/get-echost-names.sh /tmp/build-scripts/
 
 RUN . /tmp/build-scripts/config-apt.sh && \
-    case "$(dpkg --print-architecture)" in \
-        amd64 | i386 | arm64 ) go=golang-go ;; \
-        * ) go=gccgo-go ;; \
-    esac && \
     apt-get update && \
     apt-get install -y --no-install-recommends --no-install-suggests \
-        ca-certificates busybox libssl-dev automake $go build-essential wget && \
+        ca-certificates busybox libssl-dev automake build-essential wget && \
     rm -rf /var/lib/apt/lists/*
 
 # https://github.com/tinyproxy/tinyproxy/pull/211#issue-382736027
@@ -100,12 +96,16 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         apt-get install -y --no-install-recommends --no-install-suggests chromium; \
     fi && \
     if [ -n "$GOOGLE_CHROME" ]; then \
-        mkdir -p /etc/apt/sources.list.d && \
-        wget -q -O /tmp/google-chrome.deb \
-            https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && \
-        apt-get install -y --no-install-recommends --no-install-suggests \
-            /tmp/google-chrome.deb && \
-        rm -f /tmp/google-chrome.deb /etc/apt/sources.list.d/google-chrome.sources; \
+        if [ amd64 = "${EC_HOST:-$(dpkg --print-architecture)}" ]; then \
+            mkdir -p /etc/apt/sources.list.d && \
+            wget -q -O /tmp/google-chrome.deb \
+                https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && \
+            apt-get install -y --no-install-recommends --no-install-suggests \
+                /tmp/google-chrome.deb && \
+            rm -f /tmp/google-chrome.deb /etc/apt/sources.list.d/google-chrome.sources; \
+        else \
+            echo "apt-gui: google-chrome 官方源只有 amd64 包，跳过 GOOGLE_CHROME" >&2; \
+        fi; \
     fi && \
     rm -rf /var/lib/apt/lists/*
 
@@ -118,7 +118,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -rf /var/lib/apt/lists/*
 
 # 无 VNC 变体：直接用 apt-gui，xmessage 由 x11-utils 提供，
-# 不再需要旧 Dockerfile.vncless 里 apt-get download + dpkg -x 的绕路。
+# 不再需要旧 vncless Dockerfile 里 apt-get download + dpkg -x 的绕路。
 FROM apt-gui AS apt-vncless
 
 FROM apt-base AS apt-cli
@@ -134,7 +134,8 @@ ARG SELKIES_VERSION=2.3.1
 ARG http_proxy
 ARG https_proxy
 
-RUN --mount=type=cache,target=/tmp/dl,sharing=locked \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/tmp/dl,sharing=locked \
     pkg="selkies-${SELKIES_VERSION}-$(dpkg --print-architecture).deb" && \
     wget -q -O "/tmp/dl/${pkg}" \
         "https://github.com/selkies-project/selkies/releases/download/${SELKIES_VERSION}/${pkg}" && \
@@ -301,7 +302,7 @@ RUN --mount=type=cache,target=/tmp/dl,sharing=locked \
         esac && \
         if [ -n "${url}" ]; then \
             wget -q "${url}" -O EasyConnect.deb && dpkg -x EasyConnect.deb ec && \
-            cp -r ec/${EC_DIR}/conf ${EC_DIR}/conf_$ver ; \
+            cp -r ec/${EC_DIR}/conf ${EC_DIR}/conf_$ver || exit 1 ; \
         fi ; \
         rm -rf /tmp/dl/cli/* ; \
     } || exit 1 ; done && \
