@@ -8,15 +8,24 @@ FROM debian:bookworm-slim AS build
 
 ARG MIRROR_URL
 ARG SECURITY_MIRROR_URL
+# EC_HOST 不声明就是空，交叉编译会静默退化成原生编译
+ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG http_proxy
 ARG https_proxy
 
 COPY build-scripts/config-apt.sh build-scripts/get-echost-names.sh /tmp/build-scripts/
 
-RUN . /tmp/build-scripts/config-apt.sh && \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    . /tmp/build-scripts/config-apt.sh && \
+    . /tmp/build-scripts/get-echost-names.sh && \
+    rm -f /etc/apt/apt.conf.d/docker-clean && \
+    echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' \
+        > /etc/apt/apt.conf.d/keep-cache && \
     apt-get update && \
     apt-get install -y --no-install-recommends --no-install-suggests \
-        ca-certificates busybox libssl-dev automake build-essential wget && \
+        ca-certificates busybox libssl-dev automake $ecgccpkg wget && \
     rm -rf /var/lib/apt/lists/*
 
 # https://github.com/tinyproxy/tinyproxy/pull/211#issue-382736027

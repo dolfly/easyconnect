@@ -6,7 +6,7 @@ fi &&
 echo "$VPN_TYPE" > /etc/vpn-type &&
 cd "${DL_DIR:-/tmp}" &&
 . /tmp/build-scripts/get-echost-names.sh &&
-ec_arch=$( dpkg --print-architecture ) &&
+ec_arch="${EC_HOST:-$(dpkg --print-architecture)}" &&
 case "$ec_arch" in
 	mips64el) ec_arch_key=MIPS64LE ;;
 	*)        ec_arch_key=$( printf %s "$ec_arch" | tr '[:lower:]' '[:upper:]' ) ;;

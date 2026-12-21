@@ -79,7 +79,11 @@ branch_prefix() {
 docker_buildx() {
 	local target="$1" image="$2" platform="$3"
 	shift 3
-	local args=(--target "$target" --platform "$platform" -t "$image")
+	local args=(--target "$target" -t "$image")
+	# platform 为 local 时不传 --platform，交给 buildx 用宿主机架构
+	if [ local != "$platform" ]; then
+		args+=(--platform "$platform")
+	fi
 	if [ -n "${CACHE_REF:-}" ]; then
 		# ghcr 要求全小写，仓库改名成混合大小写时这里不转就会 invalid reference format
 		local cache_ref

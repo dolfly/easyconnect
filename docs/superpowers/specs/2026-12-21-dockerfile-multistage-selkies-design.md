@@ -123,16 +123,15 @@ fi
 
 | 删除项 | 原因 |
 |---|---|
-| build stage 的 tinyproxy 编译段 + `TINYPROXY_COMMIT` | `tinyproxy-ws` 只为 noVNC 反代存在 |
-| build stage 的 noVNC / websockify 下载段 + `NOVNC_METHOD` + `GOPROXY` | 同上 |
+| build stage 的 noVNC / websockify 下载段 + `NOVNC_METHOD` + `GOPROXY` | noVNC 不再存在 |
 | `rootfs/runtime/etc/tinyproxy-novnc.conf` | 8080 反代不再需要 |
 | `rootfs/runtime/usr/local/bin/novnc-min-size.sh` | 启动脚本 |
 | `rootfs/runtime/usr/local/bin/novnc-easy-novnc.sh` | 启动脚本 |
-| `COPY --from=build .../novnc/`、`.../tinyproxy-ws/` | 产物 |
+| `COPY --from=build .../novnc/` | 产物 |
 | `USE_NOVNC` 环境变量 | 换成 `USE_SELKIES` |
 | `Dockerfile.build` 文件本身 | 合并进 `Dockerfile` 的 `build` stage |
 
-保留：`fake-getlogin`（`start-sangfor.sh` 仍在用）、`tinyproxy-bin`（8888 的 http 代理仍需要，改用发行版版本）。
+保留：`fake-getlogin`（`start-sangfor.sh` 仍在用）、`tinyproxy-bin`（8888 的 http 代理需要）、`tinyproxy-ws` 编译段与 `TINYPROXY_COMMIT`（`COPY --from=build /results/tinyproxy-ws/ /` 会覆盖 `/usr/bin/tinyproxy`，8888 的代理实际跑的是这个带 websocket 补丁的版本，删掉会静默换成发行版版本，故不在本次范围内动）。
 
 ## 6. 目录结构
 

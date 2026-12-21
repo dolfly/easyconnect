@@ -26,14 +26,14 @@
 	其中 `-e EC_VER=7.6.7` 表示使用 `7.6.7` 版本的 EasyConnect，请根据实际情况修改版本号（选择 `7.6.7` 或 `7.6.3`，详见 [EasyConnect 版本选择](doc/usage.md#easyconnect-版本选择)）；
 3. 根据提示输入服务器地址、登录凭据。
 
-### 图形界面版 EasyConnect（x86、amd64、arm64、mips64el 架构）
+### 图形界面版 EasyConnect（amd64、arm64 架构）
 
 1. [安装Docker并运行](https://docs.docker.com/get-docker/)；
-2. 在终端输入： `docker run --rm --device /dev/net/tun --cap-add NET_ADMIN -ti -e PASSWORD=xxxx -e URLWIN=1 -v $HOME/.ecdata:/root -p 127.0.0.1:5901:5901 -p 127.0.0.1:1080:1080 -p 127.0.0.1:8888:8888 <your-name>/easyconnect:7.6.7`（末尾 EasyConnect 版本号 `7.6.7` 请根据实际情况修改；arm64 和 mips64el 架构需要加入 `-e DISABLE_PKG_VERSION_XML=1` 参数）；
+2. 在终端输入： `docker run --rm --device /dev/net/tun --cap-add NET_ADMIN -ti -e PASSWORD=xxxx -e URLWIN=1 -v $HOME/.ecdata:/root -p 127.0.0.1:5901:5901 -p 127.0.0.1:1080:1080 -p 127.0.0.1:8888:8888 <your-name>/easyconnect:7.6.7`（末尾 EasyConnect 版本号 `7.6.7` 请根据实际情况修改；arm64 架构需要加入 `-e DISABLE_PKG_VERSION_XML=1` 参数）；
 3. 使用vnc客户端连接vnc， 地址：`127.0.0.1`，端口: 5901, 密码 xxxx；
 4. 成功连上后你应该能看到 EasyConnect 的登录窗口，填写登录凭据并登录，若需要 web 登录可参看 [web 登录](doc/usage.md#web-登录)。
 
-### 图形界面版 aTrust（amd64、arm64、mips64el 架构）
+### 图形界面版 aTrust（amd64、arm64 架构）
 
 1. [安装Docker并运行](https://docs.docker.com/get-docker/)；
 2. 在终端输入： `docker run --rm --device /dev/net/tun --cap-add NET_ADMIN -ti -e PASSWORD=xxxx -e URLWIN=1 -v $HOME/.atrust-data:/root -p 127.0.0.1:5901:5901 -p 127.0.0.1:1080:1080 -p 127.0.0.1:8888:8888 -p 127.0.0.1:54631:54631 --sysctl net.ipv4.conf.default.route_localnet=1 <your-name>/atrust`；
@@ -43,7 +43,7 @@
 
 ## 拉取
 
-### 从 Docker Hub 上直接获取：
+### 从 GitHub Container Registry 上直接获取：
 
 ```
 docker pull <your-name>/easyconnect:TAG
@@ -59,7 +59,7 @@ docker pull <your-name>/easyconnect:TAG
 - `7.6.7`: 带 VNC 服务端的`7.6.7`版 image
 - `vncless-7.6.7`: 不带 VNC 服务端的`7.6.7`版 image
 
-以上是不带分支前缀的 tag（`master` 分支构建出来的结果）。从其他分支构建或推送时，tag 会带上分支名前缀，详见 [构建说明](doc/build.md#镜像名与-tag)。
+以上是不带分支前缀的 tag（`master` 分支构建出来的结果）。从其他分支构建或推送时，tag 会带上分支名前缀；CI 里 `actions/checkout` 是 detached HEAD，前缀是短 commit id，所以 CI 推出来的 tag 形如 `<短 commit id>-7.6.7`，不会有 `latest`。详见 [构建说明](doc/build.md#镜像名与-tag)。
 
 ## 参考资料
 

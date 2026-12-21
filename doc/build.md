@@ -33,11 +33,11 @@ make build-all                                # 全矩阵，多平台直推（�
 make check                                    # 只做 Dockerfile 静态检查
 ```
 
-`ARCH` 默认为 `amd64`，可写 `arm64`、`i386`、`mips64le`；`PUSH=1` 改为推送而非本地 `--load`（`build-all` 因为要出多平台 manifest list，必须为 1，已默认打开）。`make vnc ARCH=i386` 与 `ARCH=mips64le` 会直接报错退出（VNC 镜像不再支持这两个架构），`vncless` 与 `cli` 不受限。
+`ARCH` 默认为 `amd64`，可写 `arm64`、`i386`、`mips64le`；`PUSH=1` 改为推送而非本地 `--load`（`build-all` 因为要出多平台 manifest list，必须为 1，已默认打开）。`make vnc ARCH=i386` 与 `ARCH=mips64le` 会直接报错退出（VNC 镜像不再支持这两个架构），`make cli ARCH=arm64` 同理（只有 amd64 的包）；`vncless` 四个架构都支持。
 
 ## 构建参数
 
-参数按 `产品/版本` 放在 [`build-args/`](../build-args/) 下，一个 `.env` 文件对应一个镜像。URL 类参数按架构加后缀（`VPN_URL_AMD64`、`VPN_URL_ARM64`、`VPN_URL_I386`、`VPN_URL_MIPS64LE`），构建时由 `TARGETARCH` 自动挑选，因此一次多平台构建只需一个 `.env`。
+参数按 `产品/版本` 放在 [`build-args/`](../build-args/) 下，一个 `.env` 文件对应一个镜像。URL 类参数按架构加后缀（`VPN_URL_AMD64`、`VPN_URL_ARM64`、`VPN_URL_I386`、`VPN_URL_MIPS64LE`），构建时按 `EC_HOST`（为空则取 BuildKit 的 `TARGETARCH`）挑选，因此一次多平台构建只需一个 `.env`。
 
 - `VPN_TYPE`: `EC_GUI`（默认）、`ATRUST`、`ETRUST`
 - `VPN_URL_<ARCH>`（仅图形界面版）: deb 包下载地址（`VPN_DEB_PATH_<ARCH>` 非空时则是 zip 包地址）
@@ -49,7 +49,7 @@ make check                                    # 只做 Dockerfile 静态检查
 
 以下参数不在 `.env` 里，按需 `--build-arg` 传入：
 
-- `EC_HOST`: EasyConnect deb 包的架构，默认为空表示与容器运行架构一致
+- `EC_HOST`: 目标架构（EasyConnect deb 与交叉编译工具链都按它选），默认为空表示与 `TARGETARCH` 一致
 - `MIRROR_URL` / `SECURITY_MIRROR_URL`: Debian 镜像站
 - `ANDROID_PATCH`: 不为空时给 apt 加 Android 的 patch 源（`config-apt.sh`）
 - `http_proxy` / `https_proxy`: 代理；代理 ip 为本机 `127.0.0.1` 时需加 `--network host`
