@@ -59,6 +59,8 @@ docker pull <your-name>/easyconnect:TAG
 - `7.6.7`: 带 VNC 服务端的`7.6.7`版 image
 - `vncless-7.6.7`: 不带 VNC 服务端的`7.6.7`版 image
 
+以上是不带分支前缀的 tag（`master` 分支构建出来的结果）。从其他分支构建或推送时，tag 会带上分支名前缀，详见 [构建说明](doc/build.md#镜像名与-tag)。
+
 ## 参考资料
 
 登录过程的一个 hack ([rootfs/runtime/usr/local/bin/start-sangfor.sh](rootfs/runtime/usr/local/bin/start-sangfor.sh))参考了这篇文章：<https://blog.51cto.com/13226459/2476193>。在此对该文作者表示感谢。

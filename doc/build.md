@@ -4,12 +4,20 @@
 
 | target | 说明 |
 |--------|------|
-| `ec-vnc` | EasyConnect 带 VNC 的图形界面版（默认 target） |
+| `ec-vnc` | EasyConnect 带 VNC 的图形界面版 |
 | `trust-vnc` | aTrust / eTrust 带 VNC 的图形界面版 |
 | `vncless` | 不带 VNC 的图形界面版（依赖 X11 socket），EC 与 aTrust/eTrust 共用 |
 | `cli` | 纯命令行版，仅 amd64 |
 
+`--target` 必须显式给出：它是 `Dockerfile` 的最后一个阶段，省略 `--target` 只会构建出 `cli`。
+
 图形界面版一个镜像仅可包含一个 EasyConnect 版本，纯命令行版可包含多个 EasyConnect 版本。
+
+## 镜像名与 tag
+
+镜像名是 `ghcr.io/<owner>/easyconnect`、`ghcr.io/<owner>/atrust`、`ghcr.io/<owner>/etrust`（`<owner>` 取 `GITHUB_REPOSITORY_OWNER`，本地取用户名，均转小写）。
+
+tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有前缀，`develop` 用 `dev`，其他分支用分支名，CI 里是 detached HEAD 时用短 commit id。EasyConnect 的 tag 带版本号（`7.6.7`、`vncless-7.6.7`），aTrust / eTrust 不带（`atrust`、`atrust-vncless`），`cli` 是 `cli`，`7.6.7` 同时是 `latest`。`TAG` 可整体覆盖。
 
 ## 用 make 构建（推荐）
 
@@ -21,11 +29,11 @@ make atrust-vncless                           # atrust-vncless
 make etrust ETRUST_VERSION=1.1.13.13_10782    # etrust
 make etrust-vncless                           # etrust-vncless
 make cli
-make build-all                                # 全矩阵，多平台直推
+make build-all                                # 全矩阵，多平台直推（已默认 PUSH=1）
 make check                                    # 只做 Dockerfile 静态检查
 ```
 
-`ARCH` 默认为 `amd64`，可写 `arm64`、`i386`、`mips64le`；`TAG` 可覆盖自动推导的 tag；`PUSH=1` 改为推送而非本地 `--load`。`make vnc ARCH=i386` 与 `ARCH=mips64le` 会直接报错退出（VNC 镜像不再支持这两个架构），`vncless` 与 `cli` 不受限。
+`ARCH` 默认为 `amd64`，可写 `arm64`、`i386`、`mips64le`；`PUSH=1` 改为推送而非本地 `--load`（`build-all` 因为要出多平台 manifest list，必须为 1，已默认打开）。`make vnc ARCH=i386` 与 `ARCH=mips64le` 会直接报错退出（VNC 镜像不再支持这两个架构），`vncless` 与 `cli` 不受限。
 
 ## 构建参数
 
@@ -36,13 +44,14 @@ make check                                    # 只做 Dockerfile 静态检查
 - `VPN_DEB_PATH_<ARCH>`（仅图形界面版）: zip 包中 deb 包的路径，见 <https://github.com/Hagb/docker-easyconnect/issues/25#issuecomment-1233369467>
 - `GOOGLE_CHROME`: 默认为空，不为空时安装 Google Chrome，用于 web 认证
 - `CHROMIUM`: 默认为空，不为空时安装 chromium，用于 web 认证
-- `ELECTRON_URL` / `USE_VPN_ELECTRON`（仅图形界面版）: 在非 amd64 架构上把 EasyConnect 前端自带的 electron 换成可原生执行的 electron。各架构已在 `install-vpn-gui.sh` 中预设，`ELECTRON_URL` 仅用于覆盖；EasyConnect 自带的 electron 是 v1.6.7，为兼容性应只用 v1.x.xx；暂不适用于 aTrust
+- `ELECTRON_URL` / `USE_VPN_ELECTRON`（仅图形界面版）: 在非 amd64 架构上把 EasyConnect 前端自带的 electron 换成可原生执行的 electron。各架构已在 `install-vpn-gui.sh` 中预设，`ELECTRON_URL` 仅用于覆盖；EasyConnect 自带的 electron 是 v1.6.7，为兼容性应只用 v1.x.xx；暂不适用于 aTrust。`USE_VPN_ELECTRON` 是反向开关：在原生架构上它不为空时保留 EasyConnect 自带的 electron，不替换
 - `SELKIES_VERSION`: selkies 版本，默认 `2.3.1`
 
 以下参数不在 `.env` 里，按需 `--build-arg` 传入：
 
 - `EC_HOST`: EasyConnect deb 包的架构，默认为空表示与容器运行架构一致
 - `MIRROR_URL` / `SECURITY_MIRROR_URL`: Debian 镜像站
+- `ANDROID_PATCH`: 不为空时给 apt 加 Android 的 patch 源（`config-apt.sh`）
 - `http_proxy` / `https_proxy`: 代理；代理 ip 为本机 `127.0.0.1` 时需加 `--network host`
 - `TINYPROXY_COMMIT`: 构建支持 websocket 的 [tinyproxy](https://github.com/tinyproxy/tinyproxy) 的 commit
 - `EC_CLI_URL` / `EC_763_URL` / `EC_767_URL`（仅 `cli` target）
@@ -68,11 +77,17 @@ make vnc VERSION=7.6.7 CHROMIUM=1
 
 ## 构建缓存
 
-`/var/cache/apt` 与 `/tmp/dl` 是 BuildKit cache mount，重复构建时 apt 包与下载文件都会复用，无需先构建中间镜像。CI 额外使用 registry cache：
+`/var/cache/apt` 与 `/tmp/dl` 是 BuildKit cache mount，重复构建时 apt 包与下载文件都会复用，无需先构建中间镜像。CI 额外使用 registry cache，缓存放的是**代码仓库**（`github.repository`）而不是镜像仓库：
+
+```bash
+CACHE_REF=ghcr.io/<owner>/docker-easyconnect:buildcache make vnc VERSION=7.6.7
+```
+
+等价的 buildx 写法：
 
 ```bash
 docker buildx build \
-  --cache-from type=registry,ref=ghcr.io/<owner>/<repo>:buildcache \
-  --cache-to   type=registry,ref=ghcr.io/<owner>/<repo>:buildcache,mode=max \
-  ... 
+  --cache-from type=registry,ref=ghcr.io/<owner>/docker-easyconnect:buildcache \
+  --cache-to   type=registry,ref=ghcr.io/<owner>/docker-easyconnect:buildcache,mode=max \
+  ...
 ```

@@ -4,7 +4,7 @@
 
 ```
 docker-easyconnect
-├─ build-args: 各个版本、架构的编译参数
+├─ build-args: 各个产品、版本的编译参数，一个 .env 对应一个镜像，URL 按架构加后缀
 │  └─ ...
 ├─ build-scripts:  构建镜像过程中被 Dockerfile 调用的脚本
 │  ├─ add-qemu.sh: 确定是否需要安装 qemu、需要安装哪些 qemu 软件包
@@ -16,6 +16,11 @@ docker-easyconnect
 │  └─ ...
 ├─ Dockerfile:    全部镜像的 dockerfile，多阶段，用 --target 选择版本类型
 ├─ Makefile:      本地构建入口
+├─ scripts:       构建逻辑的 shell 实现，由 Makefile 调用，CI 也走这里
+│  ├─ lib.sh:            tag 推导、build-args 加载、buildx 封装
+│  ├─ build.sh:          构建单个镜像
+│  ├─ build-all.sh:      全矩阵构建，多平台直推 manifest list
+│  └─ ci-build-push.sh:  CI 入口，PUSH=1 后转给 build-all.sh
 ├─ rootfs:        要添加到镜像根目录的静态文件
 │  ├─ install:    安装 VPN 之前就要落地的文件
 │  │  ├─ usr/bin/loginctl:     供 aTrust 调用

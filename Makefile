@@ -53,6 +53,8 @@ cli:
 	 PUSH='$(PUSH)' CACHE_REF='$(CACHE_REF)' ./scripts/build.sh
 
 # 全矩阵构建并推送（多平台直推 manifest list）
+# 多平台 --load 不支持，所以这里默认 PUSH=1；命令行显式给 PUSH=0 仍可覆盖
+build-all: PUSH = 1
 build-all:
 	@PUSH='$(PUSH)' CACHE_REF='$(CACHE_REF)' ./scripts/build-all.sh
 
