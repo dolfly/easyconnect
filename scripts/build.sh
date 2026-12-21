@@ -35,24 +35,35 @@ fi
 
 prefix="$(branch_prefix)"
 
-# FLAVOR → stage target 与 tag 片段
-tag_parts=()
+# FLAVOR → stage target
 case "$FLAVOR" in
 	vnc)
 		case "$PRODUCT" in
 			ec) target=ec-vnc ;;
 			*)  target=trust-vnc ;;
-		esac
-		tag_parts=("$VERSION") ;;
+		esac ;;
 	vncless)
-		target=vncless
-		tag_parts=(vncless "$VERSION") ;;
+		target=vncless ;;
 	cli)
-		target=cli
-		tag_parts=(cli) ;;
+		target=cli ;;
 	*)
 		echo "build.sh: 未知 FLAVOR=$FLAVOR（可选 vnc/vncless/cli）" >&2
 		exit 1 ;;
+esac
+
+# tag 片段：ec 带版本号（7.6.7 / vncless-7.6.7），aTrust/eTrust 不带（atrust[-vncless]）
+tag_parts=()
+case "$FLAVOR" in
+	vnc)
+		if [ ec = "$PRODUCT" ]; then tag_parts=("$VERSION"); fi ;;
+	vncless)
+		if [ ec = "$PRODUCT" ]; then
+			tag_parts=(vncless "$VERSION")
+		else
+			tag_parts=(vncless)
+		fi ;;
+	cli)
+		tag_parts=(cli) ;;
 esac
 
 [ -n "$IMAGE" ] || IMAGE="$image:$(to_tag "$prefix" "${tag_parts[@]}")"
