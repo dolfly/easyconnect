@@ -61,7 +61,7 @@ docker pull <your-name>/easyconnect:TAG
 
 ## 参考资料
 
-登录过程的一个 hack ([docker-root/usr/local/bin/start-sangfor.sh](docker-root/usr/local/bin/start-sangfor.sh))参考了这篇文章：<https://blog.51cto.com/13226459/2476193>。在此对该文作者表示感谢。
+登录过程的一个 hack ([rootfs/runtime/usr/local/bin/start-sangfor.sh](rootfs/runtime/usr/local/bin/start-sangfor.sh))参考了这篇文章：<https://blog.51cto.com/13226459/2476193>。在此对该文作者表示感谢。
 
 ## 其他 EasyConnect 相关项目
 

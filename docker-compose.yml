@@ -11,7 +11,9 @@ services:
         environment:
           - URLWIN=1
           - PASSWORD=xxxx
+          - USE_SELKIES=1
         ports:
           - "127.0.0.1:5901:5901"
           - "127.0.0.1:1080:1080"
           - "127.0.0.1:8888:8888"
+          - "127.0.0.1:8080:8080"
