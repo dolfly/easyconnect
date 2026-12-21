@@ -51,6 +51,8 @@ ARG MIRROR_URL
 ARG SECURITY_MIRROR_URL
 ARG ANDROID_PATCH
 ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG http_proxy
 ARG https_proxy
 
@@ -76,6 +78,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 FROM apt-base AS apt-gui
 
 ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG CHROMIUM
 ARG GOOGLE_CHROME
 ARG http_proxy
@@ -153,6 +157,10 @@ ARG VPN_DEB_PATH_AMD64
 ARG VPN_DEB_PATH_I386
 ARG VPN_DEB_PATH_ARM64
 ARG VPN_DEB_PATH_MIPS64LE
+# get-echost-names.sh 靠 EC_HOST 判断是否要套 qemu；不声明就是空，交叉构建会静默退化成原生编译
+ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG http_proxy
 ARG https_proxy
 
@@ -187,6 +195,10 @@ ARG VPN_DEB_PATH_AMD64
 ARG VPN_DEB_PATH_I386
 ARG VPN_DEB_PATH_ARM64
 ARG VPN_DEB_PATH_MIPS64LE
+# get-echost-names.sh 靠 EC_HOST 判断是否要套 qemu；不声明就是空，交叉构建会静默退化成原生编译
+ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG http_proxy
 ARG https_proxy
 
@@ -222,6 +234,10 @@ ARG VPN_DEB_PATH_AMD64
 ARG VPN_DEB_PATH_I386
 ARG VPN_DEB_PATH_ARM64
 ARG VPN_DEB_PATH_MIPS64LE
+# get-echost-names.sh 靠 EC_HOST 判断是否要套 qemu；不声明就是空，交叉构建会静默退化成原生编译
+ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG http_proxy
 ARG https_proxy
 
@@ -247,6 +263,10 @@ FROM apt-cli AS cli
 ARG EC_CLI_URL="https://github.com/shmilee/scripts/releases/download/v0.0.1/easyconn_7.6.8.2-ubuntu_amd64.deb"
 ARG EC_763_URL="http://download.sangfor.com.cn/download/product/sslvpn/pkg/linux_01/EasyConnect_x64.deb"
 ARG EC_767_URL="http://download.sangfor.com.cn/download/product/sslvpn/pkg/linux_767/EasyConnect_x64_7_6_7_3.deb"
+# get-echost-names.sh 靠 EC_HOST 判断是否要套 qemu；不声明就是空，交叉构建会静默退化成原生编译
+ARG EC_HOST
+# TARGETARCH 是 BuildKit 预定义 ARG，多平台构建时每个平台各取自己的值
+ARG TARGETARCH
 ARG http_proxy
 ARG https_proxy
 
@@ -275,8 +295,10 @@ RUN --mount=type=cache,target=/tmp/dl,sharing=locked \
     EC_DIR=/usr/share/sangfor/EasyConnect/resources && \
     mkdir -p /tmp/dl/cli && cd /tmp/dl/cli && \
     for ver in 7.6.3 7.6.7 ; do { \
-        vername=EC_$( echo "$ver" | sed 's/\.//g' )_URL && \
-        url="$(eval printf %s \"\$$vername\")" && \
+        case "$ver" in \
+            7.6.3) url="${EC_763_URL}" ;; \
+            7.6.7) url="${EC_767_URL}" ;; \
+        esac && \
         if [ -n "${url}" ]; then \
             wget -q "${url}" -O EasyConnect.deb && dpkg -x EasyConnect.deb ec && \
             cp -r ec/${EC_DIR}/conf ${EC_DIR}/conf_$ver ; \

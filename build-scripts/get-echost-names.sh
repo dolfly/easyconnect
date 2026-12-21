@@ -1,4 +1,9 @@
 #!/bin/sh
+# EC_HOST 没显式传时回落到 BuildKit 的 TARGETARCH；dpkg 把 mips64le 叫 mips64el
+EC_HOST="${EC_HOST:-${TARGETARCH:-}}"
+if [ mips64le = "$EC_HOST" ]; then
+	EC_HOST=mips64el
+fi
 if [ -z "$EC_HOST" -o "$(dpkg --print-architecture)" = "$EC_HOST" ]; then
 	ecgccpkg=build-essential
 	ecprefix=
