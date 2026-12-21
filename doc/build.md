@@ -56,13 +56,23 @@ docker buildx build --target ec-vnc --platform linux/amd64 \
   -t <your-name>/easyconnect:7.6.7 --load .
 ```
 
+## 构建带有 chromium 的 VNC 镜像
+
+web 认证需要浏览器时，构建时加 `--build-arg CHROMIUM=1`（或 `--build-arg GOOGLE_CHROME=1`，官方源只有 amd64 包），运行时再加 `-e CHROMIUM=1` 让容器启动 chromium：
+
+```bash
+make vnc VERSION=7.6.7 CHROMIUM=1
+```
+
+`CHROMIUM` 是构建参数与运行时环境变量同名的两个开关：构建时决定镜像里装不装 chromium，运行时决定 `start.sh` 要不要拉起它。
+
 ## 构建缓存
 
-`/var/cache/apt` 与 `/tmp/dl` 是 BuildKit cache mount，重复构建时 apt 包与下载文件都会复用，无需先构建 `Dockerfile.build` 那样的中间镜像。CI 额外使用 registry cache：
+`/var/cache/apt` 与 `/tmp/dl` 是 BuildKit cache mount，重复构建时 apt 包与下载文件都会复用，无需先构建中间镜像。CI 额外使用 registry cache：
 
 ```bash
 docker buildx build \
-  --cache-from type=registry,ref=ghcr.io/<owner>/easyconnect:buildcache \
-  --cache-to   type=registry,ref=ghcr.io/<owner>/easyconnect:buildcache,mode=max \
+  --cache-from type=registry,ref=ghcr.io/<owner>/<repo>:buildcache \
+  --cache-to   type=registry,ref=ghcr.io/<owner>/<repo>:buildcache,mode=max \
   ... 
 ```

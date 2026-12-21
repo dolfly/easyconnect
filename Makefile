@@ -11,6 +11,12 @@ VERSION        ?= 7.6.7
 ATRUST_VERSION ?= 2.5.16.20
 ETRUST_VERSION ?= 1.1.13.13_10782
 
+# 可选的构建参数：非空时装 chromium / Google Chrome（GOOGLE_CHROME 只有 amd64 包）
+CHROMIUM       ?=
+GOOGLE_CHROME  ?=
+export CHROMIUM
+export GOOGLE_CHROME
+
 .PHONY: vnc vncless atrust atrust-vncless etrust etrust-vncless cli build-all check help
 
 # 裸跑 make 不该直接开始构建镜像
