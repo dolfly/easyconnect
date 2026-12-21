@@ -169,10 +169,14 @@ start_tigervncserver() {
 	# 感谢 @yakumioto https://github.com/Hagb/docker-easyconnect/pull/8
 	echo "$CLIP_TEXT" | DISPLAY=:1 xclip -selection c
 
-	# 环境变量USE_NOVNC不为空时，启动 easy-novnc
-	if [ -n "$USE_NOVNC" ]; then
+	# 环境变量USE_SELKIES不为空时，启动 selkies
+	if [ -n "$USE_SELKIES" ]; then
 		open_port 8080
-		novnc
+		if [ -n "$PASSWORD" ]; then
+			selkies --public --port=8080 --enable-https=false &
+		else
+			selkies --public --port=8080 --enable-https=false --enable-basic-auth=false &
+		fi
 	fi
 
 }
