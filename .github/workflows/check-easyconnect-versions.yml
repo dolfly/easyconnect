@@ -16,13 +16,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Compare pkg_version.xml
         id: compare
         run: |
           wget http://download.sangfor.com.cn/download/product/sslvpn/pkg/pkg_version.xml -O pkg_version_remote.xml
-          if diff pkg_version.xml pkg_version_remote.xml >/dev/null; then
+          if diff ci/pkg_version.xml pkg_version_remote.xml >/dev/null; then
             echo "different=false" >> $GITHUB_OUTPUT
           else
             echo "different=true" >> $GITHUB_OUTPUT
@@ -33,8 +33,8 @@ jobs:
         run: |
           git config --global user.name 'github-actions'
           git config --global user.email 'github-actions@github.com'
-          cp pkg_version_remote.xml pkg_version.xml
-          git add pkg_version.xml
+          cp pkg_version_remote.xml ci/pkg_version.xml
+          git add ci/pkg_version.xml
           git commit -m "Update pkg_version.xml"
           git push
         if: steps.compare.outputs.different == 'true'
