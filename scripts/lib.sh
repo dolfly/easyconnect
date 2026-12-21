@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# 构建公共函数：tag 推导、build-args 加载、buildx 封装
+
+# to_tag [词...]：跳过空词，用 - 连接并转小写；全空时输出 latest
+to_tag() {
+	local tag= a
+	for a in "$@"; do
+		[ -n "$a" ] || continue
+		tag="${tag:+$tag-}$a"
+	done
+	if [ -n "$tag" ]; then
+		printf '%s' "$tag" | tr '[:upper:]' '[:lower:]'
+	else
+		echo latest
+	fi
+}
+
+# build_args <file.env>：source 后把白名单里的键打印成 KEY=VALUE 行
+build_args() {
+	local file="$1" k v
+	[ -f "$file" ] || { echo "build_args: 找不到 $file" >&2; return 1; }
+	(
+		set -a
+		# shellcheck disable=SC1090
+		. "$file"
+		set +a
+		for k in VPN_TYPE EC_HOST ELECTRON_URL USE_VPN_ELECTRON GOOGLE_CHROME CHROMIUM \
+		         VPN_URL_AMD64 VPN_URL_I386 VPN_URL_ARM64 VPN_URL_MIPS64LE \
+		         VPN_DEB_PATH_AMD64 VPN_DEB_PATH_I386 VPN_DEB_PATH_ARM64 VPN_DEB_PATH_MIPS64LE; do
+			v="$(eval printf '%s' \"\${$k}\")"
+			[ -n "$v" ] && printf '%s=%s\n' "$k" "$v"
+		done
+	)
+}
+
+# image_name <产品目录名>：<REGISTRY>/<owner>/<name>，ghcr 要求全小写
+image_name() {
+	local registry="${REGISTRY:-ghcr.io}" owner
+	owner="$( printf %s "${GITHUB_REPOSITORY_OWNER:-$(id -un)}" | tr '[:upper:]' '[:lower:]' )"
+	printf '%s/%s/%s' "$registry" "$owner" "$1"
+}
+
+ec_image_name()     { image_name easyconnect; }
+atrust_image_name() { image_name atrust; }
+etrust_image_name() { image_name etrust; }
+
+# load_build_args <file.env>：结果放进全局数组 BUILD_ARGS
+load_build_args() {
+	BUILD_ARGS=()
+	local kv
+	while IFS= read -r kv; do
+		[ -n "$kv" ] && BUILD_ARGS+=(--build-arg "$kv")
+	done < <(build_args "$1")
+}
+
+# docker_buildx <target> <image:tag> <platform> [额外参数...]
+# 额外参数需含 --load 或 --push；CACHE_REF 非空时启用 registry cache
+docker_buildx() {
+	local target="$1" image="$2" platform="$3"
+	shift 3
+	local args=(--target "$target" --platform "$platform" -t "$image")
+	if [ -n "${CACHE_REF:-}" ]; then
+		args+=(--cache-from "type=registry,ref=$CACHE_REF" \
+		       --cache-to "type=registry,ref=$CACHE_REF,mode=max")
+	fi
+	docker buildx build "${args[@]}" "${BUILD_ARGS[@]}" "$@" -f Dockerfile .
+}
