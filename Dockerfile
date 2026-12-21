@@ -93,11 +93,12 @@ ARG https_proxy
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     . /tmp/build-scripts/get-echost-names.sh && \
     . /tmp/build-scripts/add-qemu.sh && \
+    ec_arch="${EC_HOST:-$(dpkg --print-architecture)}" && \
     apt-get update && \
     apt-get install -y --no-install-recommends --no-install-suggests \
         libx11-xcb1 libnss3 libasound2 xclip libxtst6 libxss1 x11-utils \
         fonts-wqy-microhei flwm libxaw7 psmisc \
-        libgtk2.0-0 libdbus-glib-1-2 libgconf-2-4 libnspr4:$EC_HOST libnss3:$EC_HOST \
+        libgtk2.0-0 libdbus-glib-1-2 libgconf-2-4 libnspr4:$ec_arch libnss3:$ec_arch \
         libssl1.1 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libqt5x11extras5 procps \
         libqt5core5a libqt5network5 libqt5widgets5 libldap-2.4-2 stalonetray \
         libproxy1v5 $qemu_pkgs && \

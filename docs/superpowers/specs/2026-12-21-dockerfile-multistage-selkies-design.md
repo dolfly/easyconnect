@@ -69,7 +69,7 @@ FROM apt-cli         AS cli
 **Cache mount**：
 
 - `/var/lib/apt/lists` + `/var/cache/apt/archives`（`sharing=locked`，配 `keep-cache` 的 apt.conf）
-- `/tmp/dl`：selkies deb、VPN deb 的下载目录，脚本「已存在则跳过下载」
+- `/tmp/dl`：selkies deb、VPN deb 的下载目录。实现里每次都重新下载（`install-vpn-gui.sh` 不做「已存在则跳过」），靠 cache mount 与 `sharing=locked` 保证正确性，重复下载只是多花一次网络往返
 
 `BUILD_IMAGE` ARG 与 `COPY --from=build` 引用外部镜像的写法整体删除。
 
