@@ -26,24 +26,24 @@
 	其中 `-e EC_VER=7.6.7` 表示使用 `7.6.7` 版本的 EasyConnect，请根据实际情况修改版本号（选择 `7.6.7` 或 `7.6.3`，详见 [EasyConnect 版本选择](doc/usage.md#easyconnect-版本选择)）；
 3. 根据提示输入服务器地址、登录凭据。
 
-### 图形界面版 EasyConnect（x86、amd64、arm64、mips64el 架构）
+### 图形界面版 EasyConnect（amd64、arm64 架构）
 
 1. [安装Docker并运行](https://docs.docker.com/get-docker/)；
-2. 在终端输入： `docker run --rm --device /dev/net/tun --cap-add NET_ADMIN -ti -e PASSWORD=xxxx -e URLWIN=1 -v $HOME/.ecdata:/root -p 127.0.0.1:5901:5901 -p 127.0.0.1:1080:1080 -p 127.0.0.1:8888:8888 <your-name>/easyconnect:7.6.7`（末尾 EasyConnect 版本号 `7.6.7` 请根据实际情况修改；arm64 和 mips64el 架构需要加入 `-e DISABLE_PKG_VERSION_XML=1` 参数）；
+2. 在终端输入： `docker run --rm --device /dev/net/tun --cap-add NET_ADMIN -ti -e PASSWORD=xxxx -e URLWIN=1 -v $HOME/.ecdata:/root -p 127.0.0.1:5901:5901 -p 127.0.0.1:1080:1080 -p 127.0.0.1:8888:8888 <your-name>/easyconnect:7.6.7`（末尾 EasyConnect 版本号 `7.6.7` 请根据实际情况修改；arm64 架构需要加入 `-e DISABLE_PKG_VERSION_XML=1` 参数）；
 3. 使用vnc客户端连接vnc， 地址：`127.0.0.1`，端口: 5901, 密码 xxxx；
 4. 成功连上后你应该能看到 EasyConnect 的登录窗口，填写登录凭据并登录，若需要 web 登录可参看 [web 登录](doc/usage.md#web-登录)。
 
-### 图形界面版 aTrust（amd64、arm64、mips64el 架构）
+### 图形界面版 aTrust（amd64、arm64 架构）
 
 1. [安装Docker并运行](https://docs.docker.com/get-docker/)；
 2. 在终端输入： `docker run --rm --device /dev/net/tun --cap-add NET_ADMIN -ti -e PASSWORD=xxxx -e URLWIN=1 -v $HOME/.atrust-data:/root -p 127.0.0.1:5901:5901 -p 127.0.0.1:1080:1080 -p 127.0.0.1:8888:8888 -p 127.0.0.1:54631:54631 --sysctl net.ipv4.conf.default.route_localnet=1 <your-name>/atrust`；
 3. 使用vnc客户端连接vnc， 地址：127.0.0.1，端口: 5901, 密码 xxxx；
 4. 成功连上后你应该能看到 aTrust 的登录窗口；若需要 web 登录，在宿主机的浏览器打开 aTrust 弹出的网址网址登录即可；若需要无人值守的自动化登录和保活，请[参见此处](https://github.com/kenvix/aTrustLogin)。
-5. 若必须经过 web 界面登录或 web 端需要唤起 `atrust://browserstart` 详见 [#433](https://github.com/docker-easyconnect/docker-easyconnect/issues/443)，你可以使用内置 chromium 版镜像，启动命令需加上 `-e CHROMIUM=1`，详见 [构建带有chromium的VNC镜像](doc/build.md#构建带有-chromium-的-VNC-镜像)。
+5. 若必须经过 web 界面登录或 web 端需要唤起 `atrust://browserstart` 详见 [#433](https://github.com/docker-easyconnect/docker-easyconnect/issues/443)，你可以使用内置 chromium 版镜像，启动命令需加上 `-e CHROMIUM=1`，详见 [构建带有chromium的VNC镜像](doc/build.md#构建带有-chromium-的-vnc-镜像)。
 
 ## 拉取
 
-### 从 Docker Hub 上直接获取：
+### 从 GitHub Container Registry 上直接获取：
 
 ```
 docker pull <your-name>/easyconnect:TAG
@@ -59,9 +59,11 @@ docker pull <your-name>/easyconnect:TAG
 - `7.6.7`: 带 VNC 服务端的`7.6.7`版 image
 - `vncless-7.6.7`: 不带 VNC 服务端的`7.6.7`版 image
 
+以上是不带分支前缀的 tag（`master` 分支构建出来的结果）。从其他分支构建或推送时，tag 会带上分支名前缀；CI 里 `actions/checkout` 是 detached HEAD，前缀是短 commit id，所以 CI 推出来的 tag 形如 `<短 commit id>-7.6.7`，不会有 `latest`。详见 [构建说明](doc/build.md#镜像名与-tag)。
+
 ## 参考资料
 
-登录过程的一个 hack ([docker-root/usr/local/bin/start-sangfor.sh](docker-root/usr/local/bin/start-sangfor.sh))参考了这篇文章：<https://blog.51cto.com/13226459/2476193>。在此对该文作者表示感谢。
+登录过程的一个 hack ([rootfs/runtime/usr/local/bin/start-sangfor.sh](rootfs/runtime/usr/local/bin/start-sangfor.sh))参考了这篇文章：<https://blog.51cto.com/13226459/2476193>。在此对该文作者表示感谢。
 
 ## 其他 EasyConnect 相关项目
 

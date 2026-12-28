@@ -1,0 +1,10 @@
+.git
+.github
+doc
+docs
+examples
+ci
+build-args
+scripts
+Makefile
+*.md

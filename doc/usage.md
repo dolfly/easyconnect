@@ -74,11 +74,11 @@
 
 - `URLWIN`: 默认为空，此时当 VPN 前端想要调用浏览器时，不会弹窗，若该变量设为任何非空值，则会弹出一个包含链接的对话框供用户复制。
 
-- `USE_NOVNC`: 默认为空，不为空时将启动 noVNC 服务，可供用户在浏览器中访问 VPN 的图形界面，端口为 8080， 可用 -p 参数转发。
+- `USE_SELKIES`: 默认为空，不为空时将启动 [selkies](https://github.com/selkies-project/selkies) 服务，可供用户在浏览器中访问 VPN 的图形界面，端口为 8080，可用 -p 参数转发。
 
 - `VNC_SIZE`: 默认为空，为空时 VNC 服务分辨率为 `1110x620`（7.6.7 版 EasyConnect 登录后的默认窗口尺寸），可设置为自定义的 VNC 分辨率。
 
-- `CHROMIUM`: 默认为空，不为空时需运行装有 chromium 的镜像，详见 [build](./build.md#构建带有-chromium-的-VNC-镜像)
+- `CHROMIUM`: 默认为空，不为空时需运行装有 chromium 的镜像，详见 [build](./build.md#构建带有-chromium-的-vnc-镜像)
 
 ## 服务说明
 
@@ -110,9 +110,9 @@ ip rule add iif lo table 3
 
 带 VNC 的版本中，默认情况下环境变量 `TYPE` 留空会在 `5901` 端口开启 VNC 服务器。
 
-### noVNC（仅限带 VNC 的图形界面版）
+### selkies（仅限带 VNC 的图形界面版）
 
-带 VNC 的版本中，环境变量 `USE_NOVNC` 不留空会在 `8080` 端口开启 noVNC 的web服务。
+带 VNC 的版本中，环境变量 `USE_SELKIES` 不留空会在 `8080` 端口开启 selkies 的 web 服务。`PASSWORD` 不为空时 selkies 会要求登录，为空时关闭 basic auth 直接可访问。
 
 ### 处理浏览器弹窗（仅限图形界面版）
 
