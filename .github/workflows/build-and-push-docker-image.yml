@@ -16,6 +16,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+    # 必须先 checkout：本地 composite action 的 action.yml 要在 workspace 里才加载得到，
+    # 放在 action 内部 checkout 是来不及的（会报 Can't find 'action.yml'）。
+    - uses: actions/checkout@v4
     - uses: ./.github/actions/build-and-push-docker-image
       with:
         cache_ref: ghcr.io/${{ github.repository }}/buildcache

@@ -28,9 +28,8 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-
+    # 不在这里 checkout：本地 action 的 action.yml 必须先于任何 step 被加载，
+    # 由调用方 workflow 负责 checkout。
     - name: Set up QEMU
       uses: docker/setup-qemu-action@v3
 
