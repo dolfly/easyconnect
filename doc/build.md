@@ -32,7 +32,7 @@ tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有�
 
 ```bash
 make vnc VERSION=7.6.7                        # easyconnect:7.6.7
-make vncless VERSION=7.6.3 ARCH=mips64le      # easyconnect:vncless-7.6.3
+make vncless VERSION=7.6.3 ARCH=arm64        # easyconnect:vncless-7.6.3
 make atrust                                   # atrust（版本取 ATRUST_VERSION，tag 不带版本号）
 make atrust-vncless                           # atrust:vncless
 make etrust ETRUST_VERSION=1.1.13.13_10782    # etrust
@@ -42,7 +42,7 @@ make build-all                                # 全矩阵，多平台直推（�
 make check                                    # 只做 Dockerfile 静态检查
 ```
 
-`ARCH` 默认为 `amd64`，可写 `arm64`、`i386`、`mips64le`；`PUSH=1` 改为推送而非本地 `--load`（`build-all` 因为要出多平台 manifest list，必须为 1，已默认打开）。`make vnc ARCH=i386` 与 `ARCH=mips64le` 会直接报错退出（VNC 镜像不再支持这两个架构），`make cli ARCH=arm64` 同理（只有 amd64 的包）；`vncless` 四个架构都支持。
+`ARCH` 默认为 `amd64`，可写 `arm64`、`i386`；`PUSH=1` 改为推送而非本地 `--load`（`build-all` 因为要出多平台 manifest list，必须为 1，已默认打开）。`make vnc ARCH=i386` 会直接报错退出（VNC 镜像不再支持 i386），`make cli ARCH=arm64` 同理（只有 amd64 的包）；`vncless` 支持 amd64/arm64/i386。**mips64le 已不支持**：官方 debian 镜像（bookworm/bullseye/trixie）都没有这个架构，构建时会在拉 base 阶段失败，所以 `ARCH=mips64le` 会被提前拒绝，`build-all` 的矩阵里也已去掉。
 
 ## 构建参数
 

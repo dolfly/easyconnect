@@ -64,6 +64,6 @@ check:
 
 help:
 	@printf '  make vnc VERSION=7.6.7 [ARCH=amd64] [TAG=..] [PUSH=1]\n'
-	@printf '  make vncless VERSION=7.6.3 ARCH=mips64le\n'
+	@printf '  make vncless VERSION=7.6.3 ARCH=arm64\n'
 	@printf '  make atrust | atrust-vncless | etrust | etrust-vncless | cli\n'
 	@printf '  make build-all | check\n'

@@ -72,6 +72,12 @@ if [ -n "$TAG" ]; then IMAGE="$image:$TAG"; fi
 platform="$ARCH"
 [ local = "$platform" ] || platform="linux/$platform"
 
+# 官方 debian 镜像没有 mips64le（bookworm/bullseye/trixie 都没有），这个架构构建不出来
+if [ local != "$ARCH" ] && [ mips64le = "$ARCH" ]; then
+	echo "build.sh: 官方 debian 镜像没有 mips64le，该架构不支持" >&2
+	exit 1
+fi
+
 # vnc 镜像只发 amd64/arm64：selkies 的 .deb 只有这两种架构
 if [ vnc = "$FLAVOR" ] && [ local != "$ARCH" ]; then
 	case "$platform" in
