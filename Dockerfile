@@ -31,7 +31,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # https://github.com/tinyproxy/tinyproxy/pull/211#issue-382736027
 ARG TINYPROXY_COMMIT=991e47d8ebd4b12710828b2b486535e4c25ba26c
 
-COPY fake-hwaddr fake-getlogin /tmp/src/
+# 必须一行一个目录：COPY 多个源目录时拷的是各自的「内容」并平铺到目标目录，
+# 写成 COPY fake-hwaddr fake-getlogin /tmp/src/ 会让 /tmp/src/fake-hwaddr 不存在。
+COPY fake-hwaddr /tmp/src/fake-hwaddr
+COPY fake-getlogin /tmp/src/fake-getlogin
 
 RUN --mount=type=cache,target=/tmp/dl,sharing=locked \
     mkdir -p /results/fake-hwaddr/usr/local/lib \
