@@ -2,7 +2,9 @@ name: Build And Push Docker Image
 
 # 两种触发方式：
 #   workflow_dispatch —— 手动出镜像，可指定分支（分支名会作为 tag 前缀）
-#   release published —— 发布版本时自动出镜像，tag 不带前缀（见 scripts/lib.sh:branch_prefix）
+#   release published —— 发布版本时自动出镜像：tag 不带分支前缀，
+#                        额外打带 release 版本号的固定 tag（如 7.6.7-v0.0.1），
+#                        同时更新浮动 tag（见 scripts/lib.sh 的 release_tag / branch_prefix）
 on:
   workflow_dispatch:
   release:

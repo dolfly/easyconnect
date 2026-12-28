@@ -61,6 +61,14 @@ load_build_args() {
 	done < <(build_args "$1")
 }
 
+# release_tag：release（tag）构建时返回 tag 名（如 v0.0.1），否则为空。
+# 用于给镜像加带 release 版本后缀的固定 tag，避免再次发布时覆盖旧版本。
+release_tag() {
+	if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+		printf '%s' "${GITHUB_REF_NAME:-}"
+	fi
+}
+
 # branch_prefix：master 为空（tag 不带前缀），develop 用 dev，其余用分支名。
 # release 构建时 actions/checkout 落在 tag 上，是 detached HEAD，若不先判断就会回落到短 commit
 # id，把镜像 tag 变成 c837a62-7.6.7 这种，所以 tag 构建直接返回空。

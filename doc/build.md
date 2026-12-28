@@ -17,7 +17,23 @@
 
 镜像名是 `ghcr.io/<owner>/easyconnect`、`ghcr.io/<owner>/atrust`、`ghcr.io/<owner>/etrust`（`<owner>` 取 `GITHUB_REPOSITORY_OWNER`，本地取用户名，均转小写）。
 
-tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有前缀，`develop` 用 `dev`，其他分支用分支名，CI 里是 detached HEAD 时用短 commit id，但 release（tag）构建没有前缀。EasyConnect 的 tag 带版本号（`7.6.7`、`vncless-7.6.7`），aTrust / eTrust 不带（`atrust`、`atrust-vncless`），`cli` 是 `cli`，`7.6.7` 同时是 `latest`。`TAG` 可整体覆盖。
+tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有前缀，`develop` 用 `dev`，其他分支用分支名，CI 里是 detached HEAD 时用短 commit id，但 release（tag）构建没有前缀，而是额外打一组带 release 版本号的固定 tag。EasyConnect 的浮动 tag 带版本号（`7.6.7`、`vncless-7.6.7`），aTrust / eTrust 的浮动 tag 不带（`latest`、`vncless`），`cli` 是 `cli`，`7.6.7` 同时是 `latest`。`TAG` 可整体覆盖。
+
+release 构建（`GITHUB_REF_TYPE=tag`，tag 名如 `v0.0.1`）会**同时**推送浮动 tag 与固定 tag，固定 tag 命名是 `<软件版本>-<release tag>`（aTrust / eTrust 也补上软件版本）：
+
+| 镜像 | 浮动 tag | 固定 tag（`v0.0.1` 为例） |
+|------|----------|---------------------------|
+| easyconnect（ec-vnc 7.6.7） | `latest`、`7.6.7` | `7.6.7-v0.0.1` |
+| easyconnect（vncless 7.6.7） | `vncless`、`vncless-7.6.7` | `vncless-7.6.7-v0.0.1` |
+| easyconnect（ec-vnc 7.6.3） | `7.6.3` | `7.6.3-v0.0.1` |
+| easyconnect（vncless 7.6.3） | `vncless-7.6.3` | `vncless-7.6.3-v0.0.1` |
+| easyconnect（cli） | `cli` | `cli-v0.0.1` |
+| atrust（trust-vnc） | `latest` | `2.5.16.20-v0.0.1` |
+| atrust（vncless） | `vncless` | `vncless-2.5.16.20-v0.0.1` |
+| etrust（trust-vnc） | `latest` | `1.1.13.13_10782-v0.0.1` |
+| etrust（vncless） | `vncless` | `vncless-1.1.13.13_10782-v0.0.1` |
+
+这样后续再发新 release 只更新浮动 tag，不会覆盖旧 release 的固定 tag。
 
 ## CI 触发方式
 
