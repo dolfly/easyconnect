@@ -17,7 +17,16 @@
 
 镜像名是 `ghcr.io/<owner>/easyconnect`、`ghcr.io/<owner>/atrust`、`ghcr.io/<owner>/etrust`（`<owner>` 取 `GITHUB_REPOSITORY_OWNER`，本地取用户名，均转小写）。
 
-tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有前缀，`develop` 用 `dev`，其他分支用分支名，CI 里是 detached HEAD 时用短 commit id。EasyConnect 的 tag 带版本号（`7.6.7`、`vncless-7.6.7`），aTrust / eTrust 不带（`atrust`、`atrust-vncless`），`cli` 是 `cli`，`7.6.7` 同时是 `latest`。`TAG` 可整体覆盖。
+tag 由当前分支加版本号拼出，用 `-` 连接：`master` 分支没有前缀，`develop` 用 `dev`，其他分支用分支名，CI 里是 detached HEAD 时用短 commit id，但 release（tag）构建没有前缀。EasyConnect 的 tag 带版本号（`7.6.7`、`vncless-7.6.7`），aTrust / eTrust 不带（`atrust`、`atrust-vncless`），`cli` 是 `cli`，`7.6.7` 同时是 `latest`。`TAG` 可整体覆盖。
+
+## CI 触发方式
+
+`.github/workflows/build-and-push-docker-image.yml` 有两个触发器：
+
+- 手动（`workflow_dispatch`）：在 Actions 页面选分支运行，或 `gh workflow run build-and-push-docker-image.yml -R <owner>/easyconnect --ref <branch>`。镜像 tag 带分支前缀，适合出测试镜像。
+- 发布（`release` 的 `published`）：在仓库里发布 release 时自动构建并推送到 GHCR，tag 不带分支前缀，产出的是正式镜像。草稿、编辑已有 release 都不会触发。
+
+两种方式跑的都是 `scripts/ci-build-push.sh`，即 `build-all.sh` 全矩阵。
 
 ## 用 make 构建（推荐）
 

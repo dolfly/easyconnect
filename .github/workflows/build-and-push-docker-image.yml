@@ -1,6 +1,12 @@
 name: Build And Push Docker Image
 
-on: workflow_dispatch
+# 两种触发方式：
+#   workflow_dispatch —— 手动出镜像，可指定分支（分支名会作为 tag 前缀）
+#   release published —— 发布版本时自动出镜像，tag 不带前缀（见 scripts/lib.sh:branch_prefix）
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read

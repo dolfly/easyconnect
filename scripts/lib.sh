@@ -62,9 +62,15 @@ load_build_args() {
 }
 
 # branch_prefix：master 为空（tag 不带前缀），develop 用 dev，其余用分支名。
-# CI 里 actions/checkout 是 detached HEAD，此时回落到短 commit id，否则 tag 会退化成 latest。
+# release 构建时 actions/checkout 落在 tag 上，是 detached HEAD，若不先判断就会回落到短 commit
+# id，把镜像 tag 变成 c837a62-7.6.7 这种，所以 tag 构建直接返回空。
+# CI 里其他 detached HEAD 场景仍用短 commit id，否则 tag 会退化成 latest。
 branch_prefix() {
 	local prefix
+	if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+		printf ''
+		return
+	fi
 	prefix="$(git branch --show-current 2>/dev/null || true)"
 	[ -n "$prefix" ] || prefix="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 	case "$prefix" in
